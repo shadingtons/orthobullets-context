@@ -133,6 +133,14 @@ try:
         panel.login.click()
         assert "could not confirm server sign-out" in panel.status.text()
         assert panel.login.text() == "Sign in" and store.read() == ""
+
+        panel._account_task(lambda: panel.session.sign_in("fixture@example.com", "fixture"), "", "")
+        failure = None
+        with patch.object(panel.session.store, "clear", side_effect=ask.SessionStorageError("Locked")):
+            panel.login.click()
+        assert panel.login.text() == "Sign in"
+        assert "could not remove the saved sign-in" in panel.status.text()
+        assert calls[-1][0].endswith("/logout?scope=local")
 finally:
     ask.close()
     store.clear()

@@ -170,6 +170,7 @@ class RahvanSession:
             if not self.loaded:
                 self.loaded = True
                 if self.store is not None:
+                    self.saved = None
                     self.refresh = self.store.read()
                     self.saved = bool(self.refresh)
 
@@ -197,12 +198,16 @@ class RahvanSession:
             self._accept(authenticate(email, password))
 
     def _clear(self):
-        if self.saved:
-            self.store.clear()
-            self.saved = False
         self.access = self.refresh = self.storage_warning = ""
         self.expires = 0
         self.loaded = True
+        if self.saved is not False:
+            try:
+                self.store.clear()
+            except SessionStorageError:
+                self.storage_warning = "Signed out here. Your credential store could not remove the saved sign-in."
+            else:
+                self.saved = False
 
     def sign_out(self):
         with self.lock:
